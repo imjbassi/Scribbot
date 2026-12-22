@@ -179,6 +179,9 @@ bool lineTo(float x, float y, float z) {
     float lead = (r > 1) ? (r + radialDir * radialLead) / r : 1;
     if (!solve(sx * lead, sy * lead, pz + dz * f, t)) {
       Serial.println(F("Out of reach. Stopped."));
+      // The servos stay at the last step that worked, so remember that as the position.
+      float g = (float)(i - 1) / steps;
+      px += dx * g; py += dy * g; pz += dz * g;
       return false;
     }
     // Gear slack: when the base reverses, overshoot by the slack so the platform really moves.
@@ -355,9 +358,11 @@ void loop() {
     case 'c': circle(); break;
     case 's': star(); break;
     case 'M': case 'L': {
-      int sp = cmd.indexOf(' ', 1);
+      String arg = cmd.substring(1);
+      arg.trim();   // "M 10 20" and "M10 20" both work
+      int sp = arg.indexOf(' ');
       float x, y;
-      readerToArm(cmd.substring(1, sp).toFloat(), cmd.substring(sp + 1).toFloat(), x, y);
+      readerToArm(arg.substring(0, sp).toFloat(), arg.substring(sp + 1).toFloat(), x, y);
       bool ok = (sp > 0) && (c == 'M' ? penTo(x, y) : drawTo(x, y));
       Serial.println(ok ? F("ok") : F("err"));
       return;
