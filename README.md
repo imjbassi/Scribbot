@@ -103,6 +103,9 @@ python design/vision/copy_drawing.py --aim     # live view: tilt the camera unti
 python design/vision/copy_drawing.py           # then: h, d until the pen touches, t, see, go
 ```
 
+On a minimal Linux install, `opencv-python` may also need the OpenGL runtime
+(`sudo apt-get install libgl1`); CI installs it.
+
 `see` shows what it traced before anything moves; `go` draws it, scaled to fill the arm's note.
 
 ## Tests and CI
