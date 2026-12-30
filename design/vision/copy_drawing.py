@@ -262,15 +262,29 @@ class Arm:
 
     def draw(self, strokes):
         total = len(strokes)
+        ok = True
         for i, st in enumerate(strokes, 1):
             print(f'  stroke {i}/{total}')
             if not self.step(f'M{st[0][0]:.1f} {st[0][1]:.1f}'):
-                return
+                ok = False
+                break
             for x, y in st[1:]:
                 if not self.step(f'L{x:.1f} {y:.1f}'):
-                    return
-        self.step('E')
-        print('Done.')
+                    ok = False
+                    break
+            if not ok:
+                break
+        # Always finish with E (lift, then return to the middle), even after a
+        # failed move, so a stalled stroke does not leave the pen pressed on
+        # the paper. This also works with older firmware whose 'err' path did
+        # not lift the pen.
+        ended = self.step('E')
+        if ok and ended:
+            print('Done.')
+        elif ok:
+            print('Finished the strokes, but the arm did not acknowledge E.')
+        else:
+            print('Stopped early; sent E to lift the pen.')
 
 
 def find_camera(name='Brio'):
@@ -344,11 +358,16 @@ def grab(camera, image):
             sys.exit(f'Could not read {image}')
         return img
     cap = open_camera(camera)
+    img = None
     with quiet():
-        for _ in range(30):                  # let the exposure settle
-            ok, img = cap.read()
-        cap.release()
-    if not ok:
+        try:
+            for _ in range(30):              # let the exposure settle
+                ok, frame = cap.read()
+                if ok:
+                    img = frame              # keep the last good frame
+        finally:
+            cap.release()
+    if img is None:
         sys.exit(f'Camera {camera} gave no picture. Is the webcam plugged in?')
     return img
 

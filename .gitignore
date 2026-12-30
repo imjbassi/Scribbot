@@ -7,6 +7,7 @@ design/shoulder-stage/carrier_on_your_photo.png
 # Python and OS clutter
 __pycache__/
 *.pyc
+.pytest_cache/
 Thumbs.db
 desktop.ini
 .DS_Store

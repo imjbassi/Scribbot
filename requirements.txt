@@ -1,0 +1,13 @@
+# Python dependencies for design/vision/copy_drawing.py.
+# Exact pins so installs are reproducible. Requires Python >= 3.11
+# (numpy 2.4.2 and scikit-image 0.26.0 require it).
+#
+#   python -m pip install -r requirements.txt
+#
+# The Arduino sketches need no Python packages; they use the bundled Wire
+# library and are compiled in CI with arduino:avr 1.8.8.
+numpy==2.4.2
+opencv-python==4.13.0.92
+scikit-image==0.26.0
+pyserial==3.5
+imageio-ffmpeg==0.6.0

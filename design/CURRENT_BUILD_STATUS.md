@@ -1,5 +1,13 @@
 # Current build status — 14 October 2026
 
+> **Log note (added 2026-12-30):** The entries below are dated snapshots, kept
+> in their original wording. "Not pushed to GitHub yet" and the `outputs/...`
+> paths refer to where files lived when the entry was written; those files are
+> now tracked under `design/` and `media/` (for example `design/vision/` and
+> `design/camera-stand/`). The statuses are the author's on-device observations
+> and are not re-verified by CI. See the README's build-stage table for the
+> current file locations and the scope of "Done".
+
 VISION WORKS (14 Oct): camera stand built, Brio 101 found by name (ffmpeg dshow list; OpenCV index 0 via CAP_DSHOW, indexes 1-2 are NVIDIA Broadcast and OBS virtual cams). copy_drawing.py: k-means color note finder (the HSV one failed on red lamp glow), live --aim view, drawing scaled to fill 50 mm, spurs < 25 px dropped. The arm copied a stick figure recognizably. Tuning results in draw.ino: base slack k=1 (3 kinked curves), STEP_MS 35 + 250 ms settle, LIFT 12 (6 dragged between strokes), PRESS 4 (2 lost contact on one side), quarterTurns 3 matches the camera's view, radial pen lead j=0.7 mm for the MG90S wrist slack (1.5 left a notch). Remaining lumpiness = wrist gear slack; mechanical fix would be a shorter pen holder. Upload the Nano with cpu=atmega328 (the "old bootloader" setting stopped working on 14 Oct). Not pushed to GitHub yet: vision/, camera-stand/, drawing/, arm_test limits.
 
 VISION STAGE started (9 Oct). Goal: copy a drawing. A USB webcam looks at an "input" note beside the arm, not over it. outputs/vision/copy_drawing.py (OpenCV + scikit-image + pyserial) finds the note, straightens it, skeletonizes the ink, traces strokes, scales the 76 mm note to 50 mm, and streams M/L/E commands to draw.ino, which replies ok/err. The script also passes other commands through, so it replaces the Serial Monitor. Tested on synthetic photos only. draw.ino also has untested base gear-slack compensation (k, default 3 deg) for short sideways strokes (wHI crossbar came out as a dot). Webcam: Logitech Brio 101. Size not published and probably no tripod thread, so the stand is designed around its monitor clip. outputs/camera-stand: 21 foot (note pocket), 22 column, 23 coupler, 24 top arm. The clip hooks over the arm end, the camera hangs under it looking down, lens about 19 cm above the note, held with zip ties. Joints use M3 x 12 self-tapping into pilot holes. User skipped the phone-photo test; next: print the stand, plug in the webcam, first real "see". Not pushed to GitHub yet.

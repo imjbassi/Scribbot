@@ -235,17 +235,24 @@ void square() {
   float h = SIZE / 2;
   float cx[5] = {NOTE_X - h, NOTE_X + h, NOTE_X + h, NOTE_X - h, NOTE_X - h};
   float cy[5] = {NOTE_Y - h, NOTE_Y - h, NOTE_Y + h, NOTE_Y + h, NOTE_Y - h};
-  if (!penTo(cx[0], cy[0])) return;
-  for (uint8_t i = 1; i < 5; i++) if (!drawTo(cx[i], cy[i])) return;
+  // A failed move stops the shape, but the pen must be lifted first: finish()
+  // raises it where the arm stopped and returns to the middle of the note.
+  if (!penTo(cx[0], cy[0])) { finish(F("Square stopped early: out of reach.")); return; }
+  for (uint8_t i = 1; i < 5; i++) {
+    if (!drawTo(cx[i], cy[i])) { finish(F("Square stopped early: out of reach.")); return; }
+  }
   finish(F("Square done."));
 }
 
 void circle() {
   float rad = SIZE / 2;
-  if (!penTo(NOTE_X + rad, NOTE_Y)) return;
+  if (!penTo(NOTE_X + rad, NOTE_Y)) { finish(F("Circle stopped early: out of reach.")); return; }
   for (int i = 1; i <= 72; i++) {
     float a = i * 2 * M_PI / 72;
-    if (!drawTo(NOTE_X + rad * cos(a), NOTE_Y + rad * sin(a))) return;
+    if (!drawTo(NOTE_X + rad * cos(a), NOTE_Y + rad * sin(a))) {
+      finish(F("Circle stopped early: out of reach."));
+      return;
+    }
   }
   finish(F("Circle done."));
 }
@@ -255,7 +262,10 @@ void star() {
   for (int i = 0; i <= 5; i++) {
     float a = (i * 2 % 5) * 2 * M_PI / 5;   // every second point: 0, 2, 4, 1, 3, 0
     float x = NOTE_X - rad * cos(a), y = NOTE_Y + rad * sin(a);
-    if (i == 0 ? !penTo(x, y) : !drawTo(x, y)) return;
+    if (i == 0 ? !penTo(x, y) : !drawTo(x, y)) {
+      finish(F("Star stopped early: out of reach."));
+      return;
+    }
   }
   finish(F("Star done."));
 }
@@ -294,9 +304,19 @@ void writeText(String s) {
       bool penDown = false;
       for (int i = 0; buf[i]; ) {
         if (buf[i] == ' ') { penDown = false; i++; continue; }
+        // Each point is two digits. Guard the second read so a truncated or
+        // malformed font entry cannot read past the terminating NUL.
+        if (buf[i] < '0' || buf[i] > '9' || buf[i + 1] < '0' || buf[i + 1] > '9') {
+          Serial.println(F("Bad font data."));
+          finish(F("Text stopped early: bad font data."));
+          return;
+        }
         float x, y;
         textPoint(buf[i] - '0', buf[i + 1] - '0', u, left + k * 6 * u, bottom, x, y);
-        if (!(penDown ? drawTo(x, y) : penTo(x, y))) return;
+        if (!(penDown ? drawTo(x, y) : penTo(x, y))) {
+          finish(F("Text stopped early: out of reach."));
+          return;
+        }
         penDown = true;
         i += 2;
       }
@@ -364,6 +384,9 @@ void loop() {
       float x, y;
       readerToArm(arg.substring(0, sp).toFloat(), arg.substring(sp + 1).toFloat(), x, y);
       bool ok = (sp > 0) && (c == 'M' ? penTo(x, y) : drawTo(x, y));
+      // On a failed L the pen is still down at the last reachable point; lift
+      // it before reporting the error. The PC also sends E after a failed step.
+      if (!ok) lineTo(px, py, paperZ + LIFT);
       Serial.println(ok ? F("ok") : F("err"));
       return;
     }

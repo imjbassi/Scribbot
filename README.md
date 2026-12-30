@@ -29,6 +29,17 @@ Each folder in [`design/`](design) has a `START_HERE.md` with print settings, ha
 | 11 | Calibration and drawing software | [`calibration`](design/calibration), [`drawing`](design/drawing) | Done: draws squares, circles, stars and text |
 | 12 | Camera stand + vision | [`camera-stand`](design/camera-stand), [`vision`](design/vision) | Done: copies a doodle from one note to another |
 
+**What "Done" means here.** These statuses come from the dated build log in
+[`design/CURRENT_BUILD_STATUS.md`](design/CURRENT_BUILD_STATUS.md) and record
+work on the author's physical build. They are not hardware tests run by this
+repository: CI only compiles the Arduino sketches and runs host-side unit tests
+for the vision code. In particular, stages 11–12 rest on on-device runs. The
+committed media (`media/scribbot_star.gif`, `media/copy_demo.jpg`) and the
+build-log entries are the in-repo evidence, and the log notes that the vision
+pipeline was first tested on synthetic photos before the later on-device
+"VISION WORKS" entry. Drawing quality and copy accuracy have not been
+independently measured here.
+
 [`rotating-base-v1`](design/rotating-base-v1) and [`compact-base-review`](design/compact-base-review) are earlier base designs kept for reference. Don't build them.
 
 The running build log is [`design/CURRENT_BUILD_STATUS.md`](design/CURRENT_BUILD_STATUS.md).
@@ -83,14 +94,30 @@ Two settings make up for gear slack in the hobby servos: `k` (base gears, degree
 
 ![A hand-drawn stick figure and Scribbot's copy](media/copy_demo.jpg)
 
-A webcam (Logitech Brio 101) on the printed stand in [`design/camera-stand`](design/camera-stand) looks straight down at a sticky note. [`design/vision/copy_drawing.py`](design/vision/copy_drawing.py) finds the note in the picture, straightens it, thins the ink down to lines, and streams them to the arm over USB. It needs Python with `opencv-python`, `scikit-image`, `pyserial` and `imageio-ffmpeg`.
+A webcam (Logitech Brio 101) on the printed stand in [`design/camera-stand`](design/camera-stand) looks straight down at a sticky note. [`design/vision/copy_drawing.py`](design/vision/copy_drawing.py) finds the note in the picture, straightens it, thins the ink down to lines, and streams them to the arm over USB. It needs Python 3.11 or newer and the exact-pinned packages in [`requirements.txt`](requirements.txt) (`opencv-python`, `scikit-image`, `pyserial`, `imageio-ffmpeg`, `numpy`).
 
-```
-python copy_drawing.py --aim     # live view: tilt the camera until the note has a green outline
-python copy_drawing.py           # then: h, d until the pen touches, t, see, go
+```bash
+python -m pip install -r requirements.txt
+
+python design/vision/copy_drawing.py --aim     # live view: tilt the camera until the note has a green outline
+python design/vision/copy_drawing.py           # then: h, d until the pen touches, t, see, go
 ```
 
 `see` shows what it traced before anything moves; `go` draws it, scaled to fill the arm's note.
+
+## Tests and CI
+
+CI compiles every Arduino sketch for the Nano (`arduino:avr` 1.8.8) and runs the
+Python tests under [`tests/`](tests) against the pinned dependencies. Locally:
+
+```bash
+python -m pip install -r requirements-dev.txt
+python -m pytest -q
+```
+
+The tests cover the host-side vision helpers and serial protocol handling with
+synthetic images and a fake arm connection. They do not touch the camera, the
+Arduino or the servos.
 
 ## License
 

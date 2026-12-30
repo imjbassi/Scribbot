@@ -1,0 +1,51 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  python-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install OpenCV runtime library
+        run: sudo apt-get update && sudo apt-get install -y libgl1
+      - name: Install pinned Python dependencies
+        run: python -m pip install -r requirements-dev.txt
+      - name: Byte-compile
+        run: python -m compileall -q design/vision tests
+      - name: Run unit tests
+        run: python -m pytest -q
+
+  arduino-build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: arduino/setup-arduino-cli@v2.1.0
+      - name: Install pinned AVR core
+        run: |
+          arduino-cli core update-index
+          arduino-cli core install arduino:avr@1.8.8
+          arduino-cli core list
+      - name: Compile all sketches for the Nano
+        run: |
+          for sketch in \
+            design/drawing/draw \
+            design/wrist-stage/arm_test \
+            design/elbow-stage/arm_test \
+            design/base-calibration/base_calibration \
+            design/base-servo-test/base_servo_test \
+            design/shoulder-stage/shoulder_test
+          do
+            echo "::group::Compile $sketch"
+            arduino-cli compile --fqbn arduino:avr:nano "$sketch"
+            echo "::endgroup::"
+          done
